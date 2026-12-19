@@ -2,13 +2,13 @@
 
 On Windows ARM64 with Node 24.14, npm 11.9 and MongoDB 8.2.1, a fresh local clone passed npm ci, lint, the type-checked production build, Vitest coverage and Chromium workflows.
 
-| Scope                    | Verified                                                                                                                                               |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Graph                    | 13 tests including the 300-file chain, diamonds, ties, self-loops and overlapping groups                                                               |
-| ZIP, parser and resolver | 22 tests including malformed paths, CRC, file limits, type filtering, shadowed require and partial parsing                                             |
-| Supertest and MongoDB    | 13 tests including isolation, expiry, outages, pagination, deletion, export and upload errors                                                          |
-| React Testing Library    | 4 tests covering loading, empty state, retry and file selection                                                                                        |
-| Playwright               | 2 journeys covering the demo, graph selection, paths, cycle highlighting, refresh, session isolation, deletion, mobile upload recovery and JSON export |
+| Scope                    | Verified                                                                                                                                                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Graph                    | 13 tests including the 300-file chain, diamonds, ties, self-loops and overlapping groups                                                                                                                         |
+| ZIP, parser and resolver | 22 tests including malformed paths, CRC, file limits, type filtering, shadowed require and partial parsing                                                                                                       |
+| Supertest and MongoDB    | 13 tests including isolation, expiry, outages, pagination, deletion, export and upload errors                                                                                                                    |
+| React Testing Library    | 4 tests covering loading, empty state, retry and file selection                                                                                                                                                  |
+| Playwright               | 3 journeys covering the demo, graph selection, paths, cycles, refresh, session isolation, deletion, mobile upload recovery, export, linked charts, keyboard navigation, layout, type imports and history filters |
 
 After the CodeZero Chat reviews, the local V8 run measured 229 of 234 lines (97.86%) across server/src/analysis and shared/graph.ts. This figure excludes the API, worker orchestration and UI. The coverage threshold is 80% of instrumented lines.
 

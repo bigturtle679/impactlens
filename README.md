@@ -20,10 +20,13 @@ Copy `.env.example` to `.env` with `Copy-Item .env.example .env` in PowerShell o
 
 Open [the workspace](http://localhost:5173) and select **Load demo**. Alternatively, download the [demo ZIP](http://localhost:5173/api/v1/demo.zip) from the running server and upload it through **New analysis**. Each upload creates a separate snapshot.
 
+Try the interactive example on the home page to see how selecting a different file changes the affected count. Press **Ctrl+K** or **⌘K** to jump to a page or search files in an open snapshot.
+
 1. Check the missing mail adapter warning in the [storefront example](examples/ecommerce-demo/src).
-2. Open the graph and search for `paymentService.ts`. Five files import it directly. Switch to two hops or expand to the full graph. Toggle type-only imports to see how declarations affect reachability.
-3. Open **Impact report**. Six more files depend on the payment service indirectly. Filter by indirect consumers and expand a row to trace the path.
-4. Inspect the audit and reconciliation cycle. Return to history to reopen, export JSON or delete a snapshot.
+2. Click a distribution bar to filter the ranking by outgoing import count. Clear the filter and switch between **Importers** and **Impact**. Select `paymentService.ts` to see its five direct consumers on the map.
+3. Select **Open graph**. Click a legend label to highlight a relationship, toggle **Vertical** to change direction or switch to two hops. Toggle type-only imports to see how declarations affect reachability.
+4. Open **Impact report**. Six more files depend on the payment service indirectly. Filter by indirect consumers and expand a row to trace the path.
+5. Inspect the audit and reconciliation cycle. Return to history to reopen, export JSON or delete a snapshot.
 
 [Workspace](docs/screenshots/home.png) · [Repository dashboard](docs/screenshots/dashboard.png) · [Impact report](docs/screenshots/report.png)
 
@@ -74,7 +77,7 @@ The score measures structural exposure. Low starts at 0, Moderate at 20, High at
 | `npm start`                          | Serve the built SPA and API together. For local use set CLIENT_ORIGIN to http://localhost:5000 and open that address. |
 | `npm run test:e2e`                   | After building and running `npx playwright install chromium`, run isolated Chromium journeys on port 5101             |
 
-A local verification run passed 52 Vitest tests and two Playwright journeys. The engine and shared graph measured 97.86% line coverage. See [verification notes](docs/testing.md) for scope and reproducibility.
+A local verification run passed 52 Vitest tests and three Playwright journeys. The engine and shared graph measured 97.86% line coverage. See [verification notes](docs/testing.md) for scope and reproducibility.
 
 ## Boundaries and privacy
 

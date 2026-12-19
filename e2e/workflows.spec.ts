@@ -86,3 +86,54 @@ test('recover from invalid input, upload downloaded demo, export and reopen on m
   await expect(page.locator('.inspector')).toBeVisible();
   await capture(page, 'mobile-graph');
 });
+
+test('interactive example, linked chart, ranking, keyboard navigation and graph layout', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'db.ts' }).click();
+  await expect(page.locator('.demoHint')).toContainText('3 affected');
+  await capture(page, 'mobile-home');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.getByText('Load demo').click();
+  const selected = page.locator('.selection code');
+  await expect(selected).toHaveText('database.ts');
+  await page.getByRole('button', { name: 'Impact', exact: true }).click();
+  await page.getByLabel('Search ranked files').fill('paymentService');
+  await page.locator('.leader').first().click();
+  await expect(selected).toHaveText('paymentService.ts');
+  await page.getByText('2 hops', { exact: true }).click();
+  await expect(page.locator('.preview .indirect').first()).toBeVisible();
+  await page.locator('.preview .direct').first().press('Enter');
+  await expect(selected).not.toHaveText('paymentService.ts');
+  await page.locator('.recharts-bar-rectangle path').first().click();
+  await expect(page.locator('.chip')).toContainText('0 outgoing');
+  await expect(page.locator('.leader').first()).toBeVisible();
+  await page.locator('.chip').click();
+  await expect(page.locator('.leader')).toHaveCount(27);
+  await page.keyboard.press('Control+k');
+  await page.getByLabel('Search destinations').fill('paymentService');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.inspector>code')).toContainText('paymentService.ts');
+  await page.getByRole('button', { name: 'Vertical' }).click();
+  await expect(page.locator('.canvas .selected .react-flow__handle-bottom')).toBeAttached();
+  await page.getByTitle('Highlight direct files').click();
+  await expect(page.locator('.canvas')).toHaveAttribute('data-highlight', 'direct');
+  await page.getByTitle('Highlight direct files').click();
+  const types = page.getByLabel('Include types');
+  await types.click();
+  await expect(types).toBeChecked();
+  await expect(page.locator('.canvas .react-flow__node')).toHaveCount(8);
+  await page.goto('/');
+  await page.getByText('Load demo').click();
+  await expect(page.locator('h1')).toHaveText('ecommerce-demo');
+  await page.goto('/history');
+  await page.getByLabel('Sort this page').selectOption('Name');
+  await page.getByLabel('Filter snapshots on this page').fill('nomatch');
+  await page.getByText('No matches · Reset').click();
+  await expect(page.locator('.record')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
