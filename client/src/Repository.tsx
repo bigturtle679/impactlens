@@ -17,6 +17,7 @@ const Distribution = lazy(() => import('./Distribution'));
 import { request, endpoint, date, base, fileUrl } from './api';
 import { graph, impact, ranked, type Graph } from '../../shared/graph.ts';
 import type { Analysis } from '../../shared/model.ts';
+import { Score } from './Score';
 import { MapView } from './MapView';
 import './repository.css';
 const Explorer = lazy(() => import('./Explorer'));
@@ -262,32 +263,6 @@ function Tree({ paths, id }: { paths: string[]; id: string }) {
         </details>
       ))}
     </>
-  );
-}
-export function Score({ g, file }: { g: Graph; file: string }) {
-  const r = impact(g, file);
-  return (
-    <div className="score">
-      <small>Structural impact</small>
-      <div className="rating">
-        <b>{r.score}</b>/100 <span>{r.classification}</span>
-      </div>
-      <div className="meter">
-        <i style={{ width: r.score + '%' }} />
-      </div>
-      {['Direct exposure', 'Total exposure', 'Circular membership'].map((label, i) => (
-        <div key={label} className="pair">
-          {label}
-          <b>+{r.factors[i].toFixed(1)}</b>
-        </div>
-      ))}
-      <p>
-        {r.direct} direct · {r.indirect} indirect
-        <br />
-        {r.percentage.toFixed(1)}% affected · {r.maximumDistance} hop
-        {r.maximumDistance === 1 ? '' : 's'}
-      </p>
-    </div>
   );
 }
 function Report({ a, g, file, types }: View) {

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Focus, RotateCcw, X, ArrowUpRight } from 'lucide-react';
-import { Score, type View } from './Repository';
+import { Score } from './Score';
+import type { View } from './Repository';
 import { MapView, visible } from './MapView';
 import { base, fileUrl } from './api';
 export default function Explorer({ a, g, file, types }: View) {
