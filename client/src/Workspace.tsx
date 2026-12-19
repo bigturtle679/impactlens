@@ -30,7 +30,7 @@ function Demo({ create }: { create: ReturnType<typeof useCreate> }) {
       disabled={create.isPending}
       onClick={() => create.mutate(undefined)}
     >
-      {create.isPending ? (
+      {create.isPending && !create.variables ? (
         <>
           <LoaderCircle className="spin" />
           Analysing…

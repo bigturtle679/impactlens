@@ -9,10 +9,11 @@ export default function Explorer({ a, g, file, types }: View) {
   const [search, filter] = useState(''),
     [scope, change] = useState('All files');
   const [focus, toggle] = useState(a.files.length > 15 || params.has('file'));
+  const [hops, setHops] = useState(a.files.length > 80 ? 2 : 1);
   const [max, expand] = useState(80),
     [version, reset] = useState(0);
   const group = g.groups.find((c) => c.id === params.get('group'));
-  const hidden = a.files.length - visible(g, file, focus, max, group?.files).length;
+  const hidden = a.files.length - visible(g, file, focus, max, group?.files, hops).length;
   const files = a.files.filter(
     (f) =>
       f.path.toLowerCase().includes(search.toLowerCase()) &&
@@ -80,11 +81,12 @@ export default function Explorer({ a, g, file, types }: View) {
         {hidden > 0 && !group && (
           <button
             onClick={() => {
-              if (max >= a.files.length || hidden + max > a.files.length) showAll();
+              if (hops === 1) setHops(2);
+              else if (max >= a.files.length || hidden + max > a.files.length) showAll();
               else expand(max + 80);
             }}
           >
-            Expand
+            {hops === 1 ? 'Two hops' : 'Expand'}
           </button>
         )}
       </div>
@@ -138,6 +140,7 @@ export default function Explorer({ a, g, file, types }: View) {
             file={file}
             focus={focus}
             max={max}
+            hops={hops}
             group={group?.files}
             onSelect={select}
           />
@@ -185,4 +188,3 @@ export default function Explorer({ a, g, file, types }: View) {
     </>
   );
 }
-

@@ -9,17 +9,7 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
-    "types": [
-      "node",
-      "vite/client"
-    ]
+    "types": ["node", "vite/client"]
   },
-  "include": [
-    "server",
-    "client",
-    "shared",
-    "e2e",
-    "*.ts"
-  ]
+  "include": ["server", "client", "shared", "e2e", "*.ts"]
 }
-

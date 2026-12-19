@@ -101,7 +101,7 @@ it('renews expired workspaces', async () => {
   await agent.get(url).expect('X-Workspace-Renewed', 'true');
 });
 it('fails safely during a database outage', async () => {
-  await mongoose.connection.dropDatabase();
+  if (mongoose.connection.name === dbName) await mongoose.connection.dropDatabase();
   await mongoose.disconnect();
   await agent.get(url).expect(503);
 });

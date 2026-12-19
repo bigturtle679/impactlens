@@ -47,6 +47,7 @@ small {
   gap: 10px;
 }
 .brand {
+  width: 100%;
   font-size: 20px;
   font-weight: 670;
   letter-spacing: -0.8px;
@@ -387,6 +388,9 @@ label {
   to {
     transform: rotate(360deg);
   }
+}
+.notice a {
+  display: inline;
 }
 .notice {
   border: 1px solid #634527;

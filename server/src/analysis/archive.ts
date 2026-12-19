@@ -21,7 +21,8 @@ export function normalize(name: string) {
   if (!parts[0] || parts.includes('..') || /[\u0000-\u001f:]/u.test(name) || name.length > 512)
     invalid();
   const path = posix.normalize(parts.join('/')).replace(/\/$/, '').normalize('NFC');
-  if (path.split('/').length > limits.depth + 1) limit('Directory nesting exceeds 25.');
+  if (path.split('/').length > limits.depth + (name.endsWith('/') ? 0 : 1))
+    limit('Directory nesting exceeds 25.');
   return path;
 }
 function supported(path: string) {

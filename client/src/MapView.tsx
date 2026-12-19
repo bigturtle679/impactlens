@@ -6,12 +6,19 @@ import { FileCode2 } from 'lucide-react';
 import { impact, type Graph } from '../../shared/graph.ts';
 import { base } from './api';
 
-export function visible(g: Graph, file: string, focus: boolean, max: number, group?: string[]) {
+export function visible(
+  g: Graph,
+  file: string,
+  focus: boolean,
+  max: number,
+  group?: string[],
+  hops = 2,
+) {
   if (group) return group;
   if (!focus || !file) return [...g.dependencies.keys()];
   const found = new Set([file]);
   let level = [file];
-  for (let hop = 0; hop < 2 && found.size < max; hop++) {
+  for (let hop = 0; hop < hops && found.size < max; hop++) {
     const next: string[] = [];
     for (const p of level)
       for (const v of [...g.dependents.get(p)!, ...g.dependencies.get(p)!]) {
@@ -31,10 +38,14 @@ type Props = {
   max: number;
   group?: string[];
   preview?: boolean;
+  hops?: number;
   onSelect: (file: string) => void;
 };
-export function MapView({ g, file, focus, max, group, preview, onSelect }: Props) {
-  const paths = useMemo(() => visible(g, file, focus, max, group), [g, file, focus, max, group]);
+export function MapView({ g, file, focus, max, group, preview, hops, onSelect }: Props) {
+  const paths = useMemo(
+    () => visible(g, file, focus, max, group, hops),
+    [g, file, focus, max, group, hops],
+  );
   const { nodes, edges } = useMemo(() => {
     const diagram = new dagre.graphlib.Graph()
       .setGraph({ rankdir: 'LR', nodesep: 24, ranksep: 78, ranker: 'longest-path' })
@@ -71,10 +82,15 @@ export function MapView({ g, file, focus, max, group, preview, onSelect }: Props
           markerEnd: { type: MarkerType.ArrowClosed, color, width: 18, height: 18 },
         };
       });
-    dagre.layout(diagram);
+    // Avoid expensive crossing minimisation on dense user-supplied graphs.
+    const grid = edges.length > 400 || paths.length > 100;
+    const columns = Math.ceil(Math.sqrt(paths.length));
+    if (!grid) dagre.layout(diagram);
     const nodes = paths.map((p, i) => {
       const id = String(i),
-        { x, y } = diagram.node(id),
+        { x, y } = grid
+          ? { x: (i % columns) * 235, y: Math.floor(i / columns) * 110 }
+          : diagram.node(id),
         depth = affected.get(p),
         dep = g.dependencies.get(file)?.has(p),
         cycle = g.circular.has(p);
@@ -122,18 +138,18 @@ export function MapView({ g, file, focus, max, group, preview, onSelect }: Props
       nodes={nodes}
       edges={edges}
       fitView
-      fitViewOptions={{ padding: 0.16, maxZoom: 1.15 }}
+      fitViewOptions={{ padding: 0.08, maxZoom: 1.15 }}
       minZoom={0.015}
       maxZoom={2.5}
       nodesConnectable={false}
       nodesDraggable={false}
-      elementsSelectable={!preview}
+      elementsSelectable={false}
       panOnDrag={!preview}
       zoomOnScroll={!preview}
       zoomOnDoubleClick={!preview}
       nodesFocusable={!preview}
       onNodeClick={(_, n) => onSelect(paths[Number(n.id)])}
-      onNodeDoubleClick={(_, n) => onSelect(paths[Number(n.id)])}
+
       deleteKeyCode={null}
     >
       <Background color="#363642" gap={19} size={1.2} />
@@ -151,4 +167,3 @@ export function MapView({ g, file, focus, max, group, preview, onSelect }: Props
     </ReactFlow>
   );
 }
-

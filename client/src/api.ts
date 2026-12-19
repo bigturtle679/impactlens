@@ -35,9 +35,4 @@ export const date = (iso: string) =>
   });
 export const base = (file: string) => file.split('/').at(-1)!;
 export const fileUrl = (id: string, view: string, file: string, types = false) =>
-  '/analyses/' +
-  id +
-  '/' +
-  view +
-  '?' +
-  new URLSearchParams({ file, ...(types ? { types: '1' } : {}) });
+  '/analyses/' + id + '/' + view + '?' + new URLSearchParams({ file, types: types ? '1' : '0' });

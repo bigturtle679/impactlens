@@ -13,7 +13,7 @@ import {
   Package,
   FileWarning,
 } from 'lucide-react';
-import { BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+const Distribution = lazy(() => import('./Distribution'));
 import { request, endpoint, date, base, fileUrl } from './api';
 import { graph, impact, ranked, type Graph } from '../../shared/graph.ts';
 import type { Analysis } from '../../shared/model.ts';
@@ -93,7 +93,8 @@ export default function Repository({ view }: { view: string }) {
       {a.warnings.length > 0 && (
         <div className="notice">
           <TriangleAlert className="inline mr-2" />
-          {a.warnings.length} warning(s) · Potential impact may be understated.{' '}
+          {a.warnings.length} warning{a.warnings.length === 1 ? '' : 's'} · Potential impact may be
+          understated.{' '}
           <Link
             className="inline"
             to={'/analyses/' + id + '#warnings'}
@@ -203,18 +204,9 @@ function Dashboard({ a, g, file }: View) {
         <section>
           <h3>Dependency distribution</h3>
           <p>File count by number of outgoing imports</p>
-          <ResponsiveContainer width="100%" height={145}>
-            <BarChart
-              data={[...dist]
-                .sort(([a], [b]) => a - b)
-                .map(([imports, files]) => ({ imports, files }))}
-            >
-              <XAxis dataKey="imports" fontSize={11} />
-              <YAxis width={30} allowDecimals={false} fontSize={11} />
-              <Tooltip contentStyle={{ background: '#171720' }} cursor={{ fill: '#2e293d' }} />
-              <Bar dataKey="files" fill="#9a73fa" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <Suspense fallback="Loading distribution…">
+            <Distribution dist={dist} />
+          </Suspense>
         </section>
         <section id="warnings">
           <h3>Analysis warnings</h3>
@@ -292,7 +284,8 @@ export function Score({ g, file }: { g: Graph; file: string }) {
       <p>
         {r.direct} direct · {r.indirect} indirect
         <br />
-        {r.percentage.toFixed(1)}% affected · {r.maximumDistance} hops
+        {r.percentage.toFixed(1)}% affected · {r.maximumDistance} hop
+        {r.maximumDistance === 1 ? '' : 's'}
       </p>
     </div>
   );
