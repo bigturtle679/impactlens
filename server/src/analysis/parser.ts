@@ -32,6 +32,12 @@ export function references(path: string, source: string) {
     refs.push({ kind, name, line: node.loc?.start.line });
   }
   traverse(ast, {
+    TSImportEqualsDeclaration({ node }) {
+      const ref = node.moduleReference;
+      if (ref.type === 'TSExternalModuleReference') {
+        add(node.importKind === 'type' ? 'type-only' : 'require', node, ref.expression.value);
+      }
+    },
     ImportDeclaration({ node }) {
       const type =
         node.importKind === 'type' ||

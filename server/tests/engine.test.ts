@@ -127,3 +127,20 @@ it('resolves literal templates but never guesses interpolated module names', asy
   });
   expect(result.warnings.map((w) => w.code)).toEqual(['COMPUTED', 'COMPUTED']);
 });
+
+it('distinguishes TypeScript import assignments from local namespace aliases', async () => {
+  const result = await analyze(
+    zip({
+      'app.ts':
+        "import util = require('./util'); import type T = require('./types'); import Alias = Local.Member;",
+      'util.ts': 'export = {};',
+      'types.ts': 'export interface Item {}',
+    }),
+  );
+  expect(result.edges.map((e) => [e.target, e.kinds])).toEqual([
+    ['util.ts', ['require']],
+    ['types.ts', ['type-only']],
+  ]);
+  expect(result.statistics.internalEdges).toBe(1);
+  expect(result.warnings).toEqual([]);
+});
