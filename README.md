@@ -74,7 +74,7 @@ The score measures structural exposure. Low starts at 0, Moderate at 20, High at
 | `npm start`                          | Serve the built SPA and API together. For local use set CLIENT_ORIGIN to http://localhost:5000 and open that address. |
 | `npm run test:e2e`                   | After building and running `npx playwright install chromium`, run isolated Chromium journeys on port 5101             |
 
-A local verification run passed 48 Vitest tests and two Playwright journeys. The engine and shared graph measured 97.8% line coverage. See [verification notes](docs/testing.md) for scope and reproducibility.
+A local verification run passed 50 Vitest tests and two Playwright journeys. The engine and shared graph measured 97.83% line coverage. See [verification notes](docs/testing.md) for scope and reproducibility.
 
 ## Boundaries and privacy
 
