@@ -64,3 +64,13 @@ it('handles maximum depth', () => {
     ).maximumDistance,
   ).toBe(299);
 });
+
+it('keeps groups separate when a later cycle imports a completed component', () => {
+  const g = build(['ab', 'ba', 'ca', 'cd', 'dc', 'cc'], 'abcd');
+  expect(g.groups.map((group) => group.cyclePath)).toEqual([
+    ['a', 'b', 'a'],
+    ['c', 'd', 'c'],
+  ]);
+  expect(impact(g, 'a').pathTo('d')).toEqual(['d', 'c', 'a']);
+  expect(impact(g, 'c').total).toBe(1);
+});
