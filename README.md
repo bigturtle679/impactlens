@@ -74,7 +74,7 @@ The score measures structural exposure. Low starts at 0, Moderate at 20, High at
 | `npm start`                          | Serve the built SPA and API together. For local use set CLIENT_ORIGIN to http://localhost:5000 and open that address. |
 | `npm run test:e2e`                   | After building and running `npx playwright install chromium`, run isolated Chromium journeys on port 5101             |
 
-A local verification run passed 50 Vitest tests and two Playwright journeys. The engine and shared graph measured 97.83% line coverage. See [verification notes](docs/testing.md) for scope and reproducibility.
+A local verification run passed 52 Vitest tests and two Playwright journeys. The engine and shared graph measured 97.86% line coverage. See [verification notes](docs/testing.md) for scope and reproducibility.
 
 ## Boundaries and privacy
 
@@ -84,6 +84,6 @@ Remove secrets before uploading. Names, paths, imports and diagnostics can thems
 
 Computed imports, runtime injection, bundler aliases and cross-package resolution can hide dependencies. The analyser works at file level. Future work could add explicit tsconfig paths and comparisons between snapshots.
 
-[Architecture and algorithms](docs/architecture.md) · [REST API](docs/api.md) · [Testing and limitations](docs/testing.md) · [AI assistance](docs/code0-usage.md)
+[Architecture and algorithms](docs/architecture.md) · [REST API](docs/api.md) · [Testing and limitations](docs/testing.md) · [Three CodeZero AI reviews and screenshots](docs/code0-usage.md)
 
 Built by [Parth Mande](https://github.com/bigturtle679).

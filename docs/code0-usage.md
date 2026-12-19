@@ -1,41 +1,45 @@
 # CodeZero development log
 
-Three reviews used **CodeZero 2.3.5 → Git Tree → Diff** in the Impact Lens VS Code workspace. OpenAI Codex operated the extension, interpreted the diffs, implemented changes and ran the checks. CodeZero displayed repository history and source changes. The findings below are the reviewer's conclusions. CodeZero Chat did not generate suggestions for these reviews.
+These three reviews used the **CodeZero 2.3.5 VS Code extension** with **OpenRouter → Auto (free)**. Each chat received a focused summary of the public project. The prompts below are verbatim. The provider was asked to reason from those summaries without opening or changing files. OpenAI Codex operated the extension, checked its answers against the repository, wrote the changes and ran the tests. Codex also assisted with the initial design, implementation, debugging and documentation.
 
-## 1. Verify the frontend dependency boundary
+## 1. Isolate the analysis engine from the database
 
-**Problem.** Does the score extraction actually remove the circular dependency between the repository page and explorer?
+**Question.** Can the graph run on both sides of the API, and can the worker’s analysis be tested independently of persistence?
 
-**Context and action.** Selected commit [3101771](https://github.com/bigturtle679/impactlens/commit/3101771) and opened the Explorer.tsx diff. [CodeZero screenshot](screenshots/code0-architecture.jpg).
+> ImpactLens architecture review. Express calls run(zip), a Node worker calls analyze(buffer), then Express saves metadata via Mongoose. React and Express import shared/graph.ts. Repository.tsx lazy-loads Explorer.tsx, which imports type View from Repository.tsx and Score from Score.tsx. Is there runtime coupling to remove? Suggest one minimal test for this boundary without MongoDB. Use only this context, no tools or edits. Under 100 words.
 
-**Observation and decision.** The original import combined a runtime component with a type. The new code imports Score from its own file and imports View using import type. Keep the type relationship. Treating it as a runtime edge would give misleading results.
+**Response.** CodeZero suggested checking shared code for browser or Node dependencies, preserving the type-only import across the lazy boundary and testing the analyser with a small in-memory ZIP. [Chat screenshot](screenshots/review-architecture.jpg)
 
-**Independent check.** Passed the Git archive of 3101771 directly to the analysis engine without connecting to MongoDB. The default graph contained only the storefront audit/reconciliation group. With includeTypes enabled, Repository.tsx → Explorer.tsx → Repository.tsx appeared too. This confirms why the default dashboard and type-inclusive view differ.
+**Decision and verification.** The only import in [graph.ts](../shared/graph.ts) is a type import. There are no platform-specific calls to extract, so adding adapters would create unused code. [Explorer.tsx](../client/src/Explorer.tsx) already uses `import type` for View. CodeZero’s [Git Tree diff](screenshots/code0-architecture.jpg) shows the earlier extraction of Score in [3101771](https://github.com/bigturtle679/impactlens/commit/3101771). Running the analyser on that archive showed the page/explorer cycle only when type imports were enabled.
 
-## 2. Review literal module detection
+The suggested isolation test is already covered by [engine.test.ts](../server/tests/engine.test.ts). It passes ZIP buffers directly to `analyze` and asserts file and dependency statistics. The isolated engine suite passed without opening an API or database connection. No extra abstraction or duplicate test was needed.
 
-**Problem.** Can the parser miss a statically known target?
+## 2. Detect TypeScript import assignments
 
-**Context and action.** Selected [7f84081](https://github.com/bigturtle679/impactlens/commit/7f84081) and inspected the ImportExpression and CallExpression branches in [CodeZero’s parser diff](screenshots/code0-parser.jpg).
+**Question.** Which AST shapes can fall through the existing visitors? The [Git Tree diff](screenshots/code0-parser.jpg) shows the original dynamic import and require handling. A prior change, [dee8213](https://github.com/bigturtle679/impactlens/commit/dee8213), already covered fixed templates.
 
-**Observation and decision.** Both branches accepted StringLiteral alone. A template with no substitutions has a known value too. Extract that value in a shared helper and continue warning on interpolated names. Do not evaluate source expressions.
+> ImpactLens parser review. Babel traversal records ImportDeclaration, ExportNamedDeclaration with source, ExportAllDeclaration, ImportExpression and unshadowed require calls. Only string literals and substitution-free templates resolve. Which TypeScript import form can silently lose a real internal edge? Give a minimal fixture, expected kind and precise Babel visitor fix. Use only this context, no tools or edits. Under 100 words.
 
-**Independent check.** Added a ZIP fixture with two fixed references to orders and two interpolated paths. Before the change the test expected one edge and received zero. After [dee8213](https://github.com/bigturtle679/impactlens/commit/dee8213), the two references produce one edge with two kinds and two occurrences. Both interpolated paths still raise warnings.
+**First response.** The [initial suggestion](screenshots/review-parser.jpg) used `import foo from getPath()`. Babel rejected this as invalid syntax at 1:16. There is no valid static import edge to recover from this example. I rejected the suggested fallback and supplied a separately reproduced TypeScript case.
 
-## 3. Check cycle grouping and impact paths
+> Babel rejects import foo from getPath(). I reproduced an empty result for valid TypeScript import util = require('./util') and import type T = require('./types'). Which AST node and guard should I use, and how should I handle import Alias = Local.Member? Use only this context. No tools or edits. Under 90 words.
 
-**Problem.** Can a one-way edge into a completed component merge independent cycles?
+**Follow-up and decision.** The [second answer](screenshots/review-followup.jpg) correctly distinguished external module assignments from local namespace aliases. Its proposed node name and source check did not match Babel. Inspecting the parsed nodes showed `TSImportEqualsDeclaration` with a `moduleReference` field. The implementation checks for `TSExternalModuleReference`, takes the string from its expression and uses `importKind` to separate runtime and type-only dependencies.
 
-**Context and action.** Selected [a6f16fb](https://github.com/bigturtle679/impactlens/commit/a6f16fb) and traced the active stack, low-link updates and group construction in [CodeZero’s graph diff](screenshots/code0-graph.jpg).
+**Verification.** The new fixture initially returned zero edges. After [446bb2e](https://github.com/bigturtle679/impactlens/commit/446bb2e), it yields one runtime require edge and one type-only edge. The local namespace alias adds no edge or warning. All 22 engine tests passed.
 
-**Observation and decision.** The active-set check correctly ignores already completed components. Retain the implementation and strengthen its tests. A self-import at the root of a larger component should not obscure a useful multi-file example.
+## 3. Check shortest paths through cycles
 
-**Independent check.** [95c0d8b](https://github.com/bigturtle679/impactlens/commit/95c0d8b) adds mutually linked pairs A/B and C/D with C → A and C → C. The expected cycle examples are A → B → A and C → D → C. The import path D → C → A is real. Selecting C affects only D. The existing diamond test also verifies deterministic alphabetical tie-breaking.
+**Question.** Can a test combine tied paths with a circular dependency and still verify the direction and counts?
 
-## Chat availability and AI disclosure
+> ImpactLens graph review. A imports B means A → B. Reverse BFS starts with the selected file visited, sorts neighbors and records a parent at first discovery. Tarjan propagates child low links and uses discovery indices for active back edges. The cycle witness is a separate DFS restricted to group members. Suggest a concrete test combining a shortest-path tie and a cycle, with expected consumer counts, path and group. Use only this context, no tools or edits. Under 100 words.
 
-The Git Tree operations use file selections and diffs, so there were no prompts or generated answers for those actions. A separate attempt to use CodeZero Chat with Copilot used this prompt:
+**Response.** CodeZero proposed A → B, B → C, C → B, A → D and D → C. It correctly identified two shortest paths from A to C and the B → C → B cycle. Its consumer counts were ambiguous. [Chat screenshot](screenshots/review-graph.jpg)
 
-> Review docs/architecture.md and the workspace package.json files. For this MERN ZIP dependency analyser, identify one unnecessary coupling and one concrete way to keep analysis testable without MongoDB. Review only, do not edit. Only read those files in Impact Lens, skip .local, .env and node_modules. Answer in 100 words or less.
+**Decision and verification.** Select C. B and D import it directly. A reaches it through either B or D and counts once. C was visited at the start and is excluded. The expected total is three. The [regression test](https://github.com/bigturtle679/impactlens/commit/ba22cdb) inserts the D branch first to ensure sorted BFS still chooses A → B → C. It also verifies the real cycle path B → C → B. The test passed without changing the graph algorithm.
 
-The extension reported a missing Copilot CLI. Earlier Claude requests showed a sign-in error. Neither failure counts as a successful AI chat review. Codex also assisted with architecture, implementation, fixture design, browser verification, debugging and documentation. See [verification notes](testing.md).
+This complements the [Git Tree inspection of Tarjan’s active stack](screenshots/code0-graph.jpg) and [earlier test for linked circular groups](https://github.com/bigturtle679/impactlens/commit/95c0d8b).
+
+## Reproduce the checks
+
+Run `npx vitest run server/tests/engine.test.ts server/tests/graph.test.ts` from the project root for the database-independent checks. For API and browser tests, follow the [verification notes](testing.md). Initial sign-in and unavailable provider attempts produced no recommendations and are excluded from these reviews.
