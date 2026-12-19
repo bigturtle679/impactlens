@@ -16,6 +16,7 @@ import { workspace } from './workspace.ts';
 const app = express(),
   api = express.Router();
 app.disable('x-powered-by');
+if (process.env.RENDER_EXTERNAL_URL) app.set('trust proxy', 1);
 app.use('/api/v1', api);
 const ok = (res: Response, data: unknown, meta?: unknown) =>
   res.json({ success: true, data, meta });
