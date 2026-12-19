@@ -38,21 +38,38 @@ type Props = {
   max: number;
   group?: string[];
   preview?: boolean;
+  vertical?: boolean;
   hops?: number;
   onSelect: (file: string) => void;
 };
-export function MapView({ g, file, focus, max, group, preview, hops, onSelect }: Props) {
+export function MapView({
+  g,
+  file,
+  focus,
+  max,
+  group,
+  preview,
+  vertical = false,
+  hops,
+  onSelect,
+}: Props) {
   const paths = useMemo(
     () => visible(g, file, focus, max, group, hops),
     [g, file, focus, max, group, hops],
   );
   const { nodes, edges } = useMemo(() => {
     const diagram = new dagre.graphlib.Graph()
-      .setGraph({ rankdir: 'LR', nodesep: 24, ranksep: 78, ranker: 'longest-path' })
+      .setGraph({
+        rankdir: vertical ? 'TB' : 'LR',
+        nodesep: 24,
+        ranksep: 78,
+        ranker: 'longest-path',
+      })
       .setDefaultEdgeLabel(() => ({}));
     const ids = new Map(paths.map((p, i) => [p, String(i)]));
     const affected = new Map(file ? impact(g, file).affected.map((x) => [x.path, x.distance]) : []);
-    for (const id of ids.values()) diagram.setNode(id, { width: 186, height: 58 });
+    const size = { width: 186, height: 58 };
+    for (const id of ids.values()) diagram.setNode(id, { ...size });
     const edges = g.edges
       .filter((e) => ids.has(e.source) && ids.has(e.target))
       .map((e, i) => {
@@ -64,10 +81,10 @@ export function MapView({ g, file, focus, max, group, preview, hops, onSelect }:
           : e.target === file
             ? '#f8a05e'
             : e.source === file
-              ? '#51bdf8'
+              ? '#54dcb1'
               : affected.has(e.source) && affected.has(e.target)
                 ? '#dfc567'
-                : '#64647d';
+                : '#637161';
         const label = e.kinds.join(', ') + ' × ' + e.occurrences;
         return {
           id: 'e' + i,
@@ -111,9 +128,10 @@ export function MapView({ g, file, focus, max, group, preview, hops, onSelect }:
       ].filter(Boolean);
       return {
         id,
-        position: { x: x - 93, y: y - 29 },
-        sourcePosition: Position.Right,
-        targetPosition: Position.Left,
+        ...size,
+        position: { x: x - size.width / 2, y: y - size.height / 2 },
+        sourcePosition: vertical ? Position.Bottom : Position.Right,
+        targetPosition: vertical ? Position.Top : Position.Left,
         ariaLabel: p,
         className: role + (cycle ? ' circular' : ''),
         data: {
@@ -130,10 +148,10 @@ export function MapView({ g, file, focus, max, group, preview, hops, onSelect }:
       };
     });
     return { nodes, edges };
-  }, [g, file, paths, group]);
+  }, [g, file, paths, group, vertical]);
   return (
     <ReactFlow
-      key={JSON.stringify(paths)}
+      key={JSON.stringify([vertical, ...paths])}
       colorMode="dark"
       nodes={nodes}
       edges={edges}
@@ -147,20 +165,28 @@ export function MapView({ g, file, focus, max, group, preview, hops, onSelect }:
       panOnDrag={!preview}
       zoomOnScroll={!preview}
       zoomOnDoubleClick={!preview}
-      nodesFocusable={!preview}
+      nodesFocusable
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const node = (e.target as HTMLElement).closest<HTMLElement>('.react-flow__node');
+        if (node?.dataset.id) {
+          e.preventDefault();
+          onSelect(paths[Number(node.dataset.id)]);
+        }
+      }}
       onNodeClick={(_, n) => onSelect(paths[Number(n.id)])}
-
       deleteKeyCode={null}
     >
-      <Background color="#363642" gap={19} size={1.2} />
+      <Background color="#374034" gap={19} size={1.2} />
       {!preview && (
         <>
           <Controls showInteractive={false} />
           <MiniMap
             pannable
             zoomable
-            nodeColor={(n) => (n.className?.includes('selected') ? '#9365ff' : '#666985')}
-            style={{ width: 106, height: 72 }}
+            nodeColor={(n) => (n.className?.includes('selected') ? '#c3f568' : '#86947e')}
+            style={{ width: 120, height: 78 }}
+            maskColor="#090b0970"
           />
         </>
       )}

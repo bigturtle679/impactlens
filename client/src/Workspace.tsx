@@ -73,13 +73,15 @@ export function Workspace({ history = false }: { history?: boolean }) {
       {!history && (
         <>
           <section className="hero">
-            <Diagram />
             <div className="relative">
               <small>
-                <Box /> Example repository
+                <Box /> Interactive example
               </small>
-              <h2>Explore a live analysis</h2>
-              <p>Follow a payment service through an e-commerce app, from checkout to refunds.</p>
+              <h2>Trace a change</h2>
+              <p>
+                Pick a file to see who depends on it. Load the full storefront demo or explore your
+                own code.
+              </p>
               <div className="actions">
                 <Demo create={create} />
                 <Link className="button" to="/new">
@@ -87,6 +89,7 @@ export function Workspace({ history = false }: { history?: boolean }) {
                 </Link>
               </div>
             </div>
+            <Diagram />
           </section>
           {data.length > 0 && (
             <>
@@ -162,6 +165,17 @@ export function Workspace({ history = false }: { history?: boolean }) {
   );
 }
 function RecordsList({ data, onDelete }: { data: Summary[]; onDelete: () => void }) {
+  const [query, search] = useState(''),
+    [order, sort] = useState('Newest');
+  const matches = data.filter((row) =>
+    row.repositoryName.toLowerCase().includes(query.toLowerCase()),
+  );
+  if (order !== 'Newest')
+    matches.sort((a, b) =>
+      order === 'Name'
+        ? a.repositoryName.localeCompare(b.repositoryName)
+        : b.statistics.totalFiles - a.statistics.totalFiles,
+    );
   const cache = useQueryClient();
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, select] = useState<Summary>();
@@ -176,7 +190,24 @@ function RecordsList({ data, onDelete }: { data: Summary[]; onDelete: () => void
   });
   return (
     <section className="list">
-      {data.map((r) => (
+      {data.length > 1 && (
+        <div className="actions listFilters">
+          <input
+            type="search"
+            placeholder="Filter this page…"
+            aria-label="Filter snapshots on this page"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+          <select value={order} onChange={(e) => sort(e.target.value)} aria-label="Sort this page">
+            <option>Newest</option>
+            <option>Name</option>
+            <option>Most files</option>
+          </select>
+        </div>
+      )}
+      {!matches.length && <button onClick={() => search('')}>No matches · Reset</button>}
+      {matches.map((r) => (
         <div className="record" key={r._id}>
           <Link to={'/analyses/' + r._id}>
             <Box />

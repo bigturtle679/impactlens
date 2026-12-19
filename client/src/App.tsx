@@ -11,6 +11,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { Workspace, Upload } from './Workspace';
+import { QuickJump } from './QuickJump';
 import { Guide, Settings } from './Guide';
 const Repository = lazy(() => import('./Repository'));
 const nav = [
@@ -76,7 +77,8 @@ export default function App() {
               : pathname.endsWith('/impact')
                 ? 'Impact report'
                 : 'Repository')}
-          <Link className="button ml-auto" to="/new">
+          <QuickJump pages={nav.map(([url, label]) => ({ url, label }))} />
+          <Link className="button primary" to="/new">
             <Plus /> New analysis
           </Link>
         </header>

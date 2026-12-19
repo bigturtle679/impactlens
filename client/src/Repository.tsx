@@ -43,6 +43,8 @@ export default function Repository({ view }: { view: string }) {
       ),
     [a, types],
   );
+  const needsRanking = !view || !params.has('file');
+  const ranking = useMemo(() => (g && needsRanking ? ranked(g) : []), [g, needsRanking]);
   if (q.isError)
     return (
       <section>
@@ -55,7 +57,7 @@ export default function Repository({ view }: { view: string }) {
       </section>
     );
   if (!a || !g) return <p role="status">Loading repository…</p>;
-  const file = params.get('file') ?? ranked(g)[0].path;
+  const file = params.get('file') ?? ranking[0].path;
   if ((file && !g.dependencies.has(file)) || (!file && view === '/impact'))
     return <Link to={'/analyses/' + id}>File unavailable. Open repository →</Link>;
   const props = { a, g, file, types };
@@ -84,7 +86,11 @@ export default function Repository({ view }: { view: string }) {
           {view !== '/graph' && (
             <Link
               className="button primary"
-              to={view ? fileUrl(a._id, 'graph', file, types) : '/analyses/' + id + '/graph'}
+              to={
+                view || params.has('file')
+                  ? fileUrl(a._id, 'graph', file, types)
+                  : '/analyses/' + id + '/graph'
+              }
             >
               <Network /> Open graph
             </Link>
@@ -114,14 +120,32 @@ export default function Repository({ view }: { view: string }) {
       ) : view === '/impact' ? (
         <Report {...props} />
       ) : (
-        <Dashboard {...props} />
+        <Dashboard {...props} ranking={ranking} />
       )}
     </>
   );
 }
-function Dashboard({ a, g, file }: View) {
+function Dashboard({ a, g, file, ranking }: View & { ranking: ReturnType<typeof ranked> }) {
   const stats = a.statistics;
-  const leaders = ranked(g).sort((a, b) => b.direct - a.direct);
+  const [, setParams] = useSearchParams();
+  const [metric, setMetric] = useState<'direct' | 'score'>('direct');
+  const [hops, setHops] = useState(1);
+  const [degree, setDegree] = useState<number | null>(null);
+  const [query, setQuery] = useState('');
+  const [extension, setExtension] = useState('');
+  const leaders = useMemo(
+    () => [...ranking].sort((a, b) => b[metric] - a[metric]),
+    [ranking, metric],
+  );
+  const matches = leaders.filter(
+    (l) =>
+      (degree === null || g.dependencies.get(l.path)!.size === degree) &&
+      l.path.toLowerCase().includes(query.toLowerCase()),
+  );
+  const report = impact(g, file);
+  function pick(path: string) {
+    setParams({ file: path }, { replace: true, preventScrollReset: true });
+  }
   const dist = new Map<number, number>();
   for (const set of g.dependencies.values()) dist.set(set.size, (dist.get(set.size) ?? 0) + 1);
   const ext = new Map<string, number>();
@@ -129,7 +153,7 @@ function Dashboard({ a, g, file }: View) {
     const key = f.path.split('.').at(-1)!;
     ext.set(key, (ext.get(key) ?? 0) + 1);
   }
-  const graphPath = '/analyses/' + a._id + '/graph';
+  const graphPath = fileUrl(a._id, 'graph', file);
   return (
     <>
       <div className="metrics">
@@ -159,30 +183,98 @@ function Dashboard({ a, g, file }: View) {
         <section>
           <div className="row">
             <h3>Dependency map</h3>
-            <Link to={graphPath}>
-              Explore <ArrowUpRight />
-            </Link>
+            <div className="actions">
+              <div className="switcher">
+                {[1, 2].map((h) => (
+                  <button key={h} aria-pressed={hops === h} onClick={() => setHops(h)}>
+                    {h} hop{h === 2 ? 's' : ''}
+                  </button>
+                ))}
+              </div>
+              <Link to={graphPath} aria-label="Expand dependency map">
+                <ArrowUpRight />
+              </Link>
+            </div>
           </div>
           <div className="preview">
-            <MapView g={g} file={file} focus max={12} preview onSelect={() => {}} />
+            <MapView g={g} file={file} focus max={12} hops={hops} preview onSelect={pick} />
           </div>
-          <em>Two hops around {base(file)} · up to 12 files</em>
-        </section>
-        <section>
-          <h3>Most depended-on files</h3>
-          <p>Unique direct importers</p>
-          {leaders.slice(0, 5).map((l) => (
-            <Link
-              className="leader"
-              title={l.path}
-              key={l.path}
-              to={fileUrl(a._id, 'impact', l.path)}
-            >
-              <code>{base(l.path)}</code>
-              <b>{l.direct}</b>
-              <i style={{ width: (100 * l.direct) / Math.max(1, leaders[0].direct) + '%' }} />
+          <div className="selection" aria-live="polite">
+            <div>
+              <code title={file}>{base(file)}</code>
+              <em>
+                {report.total} affected · {report.score}/100 impact
+              </em>
+            </div>
+            <Link to={fileUrl(a._id, 'impact', file)}>
+              Impact report <ArrowUpRight />
             </Link>
-          ))}
+          </div>
+          <em>Choose a node to refocus · Up to 12 files</em>
+        </section>
+        <section className="ranking">
+          <div className="row">
+            <h3>File ranking</h3>
+            <div className="switcher">
+              <button aria-pressed={metric === 'direct'} onClick={() => setMetric('direct')}>
+                Importers
+              </button>
+              <button aria-pressed={metric === 'score'} onClick={() => setMetric('score')}>
+                Impact
+              </button>
+            </div>
+          </div>
+          <input
+            type="search"
+            placeholder="Search by file or path"
+            aria-label="Search ranked files"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {degree !== null && (
+            <button className="chip" onClick={() => setDegree(null)}>
+              {degree} outgoing · Clear ×
+            </button>
+          )}
+          <div className="rankList">
+            {matches.map((l) => (
+              <button
+                className="leader"
+                key={l.path}
+                title={l.path}
+                aria-label={'Focus ' + l.path}
+                aria-pressed={file === l.path}
+                onClick={() => pick(l.path)}
+              >
+                <code>{base(l.path)}</code>
+                <b>
+                  {l[metric]}
+                  {metric === 'score' ? '/100' : ''}
+                </b>
+                <i
+                  style={{
+                    width:
+                      (100 * l[metric]) /
+                        (metric === 'score' ? 100 : Math.max(1, leaders[0].direct)) +
+                      '%',
+                  }}
+                />
+              </button>
+            ))}
+            {!matches.length && (
+              <button
+                onClick={() => {
+                  setDegree(null);
+                  setQuery('');
+                }}
+              >
+                No matches · Clear filters
+              </button>
+            )}
+          </div>
+          <em>
+            {matches.length} of {a.files.length} files · Select to update map
+          </em>
         </section>
         <section id="cycles">
           <h3>Circular dependency groups</h3>
@@ -204,9 +296,17 @@ function Dashboard({ a, g, file }: View) {
         </section>
         <section>
           <h3>Dependency distribution</h3>
-          <p>File count by number of outgoing imports</p>
+          <p>Filter the ranking by outgoing import count.</p>
           <Suspense fallback="Loading distribution…">
-            <Distribution dist={dist} />
+            <Distribution
+              dist={dist}
+              selected={degree}
+              onPick={(n) => {
+                setDegree(n);
+                setQuery('');
+                document.querySelector('.ranking')?.scrollIntoView({ block: 'nearest' });
+              }}
+            />
           </Suspense>
         </section>
         <section id="warnings">
@@ -240,8 +340,22 @@ function Dashboard({ a, g, file }: View) {
       </div>
       <section id="files">
         <h3>Repository structure</h3>
-        <p>{[...ext].map(([key, n]) => n + ' .' + key).join(' · ')}</p>
-        <Tree paths={[...g.dependencies.keys()]} id={a._id} />
+        <div className="actions extensions">
+          <button aria-pressed={!extension} onClick={() => setExtension('')}>
+            All files
+          </button>
+          {[...ext].map(([key, n]) => (
+            <button key={key} aria-pressed={extension === key} onClick={() => setExtension(key)}>
+              .{key} · {n}
+            </button>
+          ))}
+        </div>
+        <Tree
+          paths={[...g.dependencies.keys()].filter(
+            (p) => !extension || p.endsWith('.' + extension),
+          )}
+          id={a._id}
+        />
       </section>
     </>
   );
@@ -323,9 +437,18 @@ function Report({ a, g, file, types }: View) {
             <details key={x.path}>
               <summary>
                 <code>{x.path}</code> · {x.distance === 1 ? 'Direct' : 'Indirect'} · {x.distance}{' '}
-                hop(s) · View path
+                hop{x.distance === 1 ? '' : 's'} · View path
               </summary>
-              <code>{r.pathTo(x.path).join(' → ')}</code>
+              <code className="pathLinks">
+                {r.pathTo(x.path).map((p, i) => (
+                  <span key={p}>
+                    {i > 0 && ' → '}
+                    <Link to={fileUrl(a._id, 'graph', p, types)} title={p}>
+                      {p}
+                    </Link>
+                  </span>
+                ))}
+              </code>
               <Link to={fileUrl(a._id, 'impact', x.path, types)}>Inspect file →</Link>
             </details>
           ))}

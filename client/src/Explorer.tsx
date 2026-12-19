@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Focus, RotateCcw, X, ArrowUpRight } from 'lucide-react';
+import { ArrowDownUp, Focus, RotateCcw, X, ArrowUpRight } from 'lucide-react';
 import { Score } from './Score';
 import type { View } from './Repository';
 import { MapView, visible } from './MapView';
 import { base, fileUrl } from './api';
 export default function Explorer({ a, g, file, types }: View) {
+  const [vertical, rotate] = useState(false);
+  const [highlight, highlightRole] = useState('');
   const [params, set] = useSearchParams();
   const [search, filter] = useState(''),
     [scope, change] = useState('All files');
@@ -47,6 +49,10 @@ export default function Explorer({ a, g, file, types }: View) {
         </button>
         <button onClick={() => reset((v) => v + 1)}>
           <RotateCcw /> Reset layout
+        </button>
+        <button onClick={() => rotate((v) => !v)} aria-pressed={vertical}>
+          <ArrowDownUp />
+          Vertical
         </button>
         <label>
           <input
@@ -134,7 +140,7 @@ export default function Explorer({ a, g, file, types }: View) {
             ),
           )}
         </section>
-        <div className="canvas">
+        <div className="canvas" data-highlight={highlight}>
           <MapView
             key={version}
             g={g}
@@ -143,14 +149,26 @@ export default function Explorer({ a, g, file, types }: View) {
             max={max}
             hops={hops}
             group={group?.files}
+            vertical={vertical}
             onSelect={select}
           />
           <div className="legend">
-            <span>● Selected</span>
-            <span>● Direct</span>
-            <span>● Indirect</span>
-            <span>● Dependency</span>
-            <span>○ Cycle</span>
+            {[
+              ['selected', 'Selected'],
+              ['direct', 'Direct'],
+              ['indirect', 'Indirect'],
+              ['dependency', 'Dependency'],
+              ['circular', 'Cycle'],
+            ].map(([role, label]) => (
+              <button
+                key={role}
+                title={'Highlight ' + label.toLowerCase() + ' files'}
+                aria-pressed={highlight === role}
+                onClick={() => highlightRole(highlight === role ? '' : role)}
+              >
+                {role === 'circular' ? '○' : '●'} {label}
+              </button>
+            ))}{' '}
           </div>
         </div>
         <section className="inspector">

@@ -1,42 +1,91 @@
-import { Braces, Database, FileCode2, Layers, Workflow } from 'lucide-react';
+import { useState } from 'react';
+import { FileCode2, Database, MousePointer2 } from 'lucide-react';
+import { graph, impact } from '../../shared/graph.ts';
+
+// A small teaching example, kept separate from uploaded snapshots.
+const paths = ['orders.ts', 'refunds.ts', 'payment.ts', 'ledger.ts', 'db.ts'];
+const links = [
+  [0, 2],
+  [1, 2],
+  [2, 3],
+  [2, 4],
+];
+const sample = graph(
+  paths,
+  links.map(([a, b]) => ({
+    source: paths[a],
+    target: paths[b],
+    kinds: ['static'],
+    occurrences: 1,
+    lines: [],
+  })),
+);
+const points = [
+  [16, 25],
+  [16, 75],
+  [50, 50],
+  [84, 25],
+  [84, 75],
+];
 export function Diagram() {
+  const [file, select] = useState(paths[2]);
+  const report = impact(sample, file);
+  const consumers = new Set(report.affected.map((x) => x.path));
   return (
-    <svg className="diagram" viewBox="0 0 460 270" aria-hidden="true">
-      <defs>
-        <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
-          <circle cx="2" cy="2" r="1" fill="#af93fe" opacity=".28" />
-        </pattern>
-      </defs>
-      <rect width="460" height="270" fill="url(#dots)" />
-      {[72, 104, 142].map((r) => (
-        <circle key={r} cx="220" cy="135" r={r} stroke="#b19aff" strokeOpacity=".14" fill="none" />
-      ))}
-      <g stroke="#9774fb" strokeWidth="1.6" fill="none">
-        <path d="M-10 80H70C148 80 130 135 220 135S305 60 374 60H470M0 210H106C170 210 145 135 220 135S296 205 366 205H470" />
-        <path d="M220 0V270" strokeDasharray="4 6" opacity=".55" />
-      </g>
-      {(
-        [
-          [70, 80, FileCode2],
-          [106, 210, Braces],
-          [374, 60, Layers],
-          [366, 205, Database],
-          [220, 135, Workflow],
-        ] as const
-      ).map(([x, y, Icon], i) => (
-        <g key={x} transform={'translate(' + x + ' ' + y + ') scale(' + (i === 4 ? 1.5 : 1) + ')'}>
-          <rect
-            x="-24"
-            y="-24"
-            width="48"
-            height="48"
-            rx="13"
-            fill={i === 4 ? '#7745e5' : '#231e39'}
-            stroke={i === 4 ? '#c7b1ff' : '#645090'}
-          />
-          <Icon x="-12" y="-12" color={i === 4 ? 'white' : '#c3b0ff'} />
-        </g>
-      ))}
-    </svg>
+    <div className="diagram" role="group" aria-label="Interactive five-file example">
+      <div className="sketch">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {links.map(([a, b]) => {
+            const [x, y] = points[a],
+              [u, v] = points[b];
+            const active = paths[b] === file || consumers.has(paths[b]);
+            return (
+              <path
+                key={a + '-' + b}
+                d={
+                  'M' +
+                  x +
+                  ' ' +
+                  y +
+                  ' C' +
+                  (x + 23) +
+                  ' ' +
+                  y +
+                  ' ' +
+                  (u - 23) +
+                  ' ' +
+                  v +
+                  ' ' +
+                  u +
+                  ' ' +
+                  v
+                }
+                vectorEffect="non-scaling-stroke"
+                className={active ? 'flow' : ''}
+              />
+            );
+          })}
+        </svg>
+        {paths.map((p, i) => (
+          <button
+            key={p}
+            aria-pressed={file === p}
+            className={consumers.has(p) ? 'consumer' : ''}
+            style={{ left: points[i][0] + '%', top: points[i][1] + '%' }}
+            onClick={() => select(p)}
+          >
+            {i === 4 ? <Database /> : <FileCode2 />}
+            {p}
+          </button>
+        ))}
+      </div>
+      <div className="demoHint">
+        <MousePointer2 />
+        Select a file{' '}
+        <span aria-live="polite">
+          {report.total} affected · {report.score}/100 impact
+        </span>
+      </div>
+    </div>
   );
 }

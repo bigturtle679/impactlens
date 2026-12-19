@@ -4,12 +4,16 @@ export function Score({ g, file }: { g: Graph; file: string }) {
   return (
     <div className="score">
       <small>Structural impact</small>
-      <div className="rating">
-        <b>{r.score}</b>/100 <span>{r.classification}</span>
+      <div
+        className="dial"
+        style={{ background: 'conic-gradient(var(--accent) ' + r.score + '%, #34382e 0)' }}
+      >
+        <div className="rating">
+          <b>{r.score}</b>
+          <em>/ 100</em>
+        </div>
       </div>
-      <div className="meter">
-        <i style={{ width: r.score + '%' }} />
-      </div>
+      <div className="classify">{r.classification} impact</div>
       {['Direct exposure', 'Total exposure', 'Circular membership'].map((label, i) => (
         <div key={label} className="pair">
           {label}
