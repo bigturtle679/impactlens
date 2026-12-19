@@ -4,6 +4,8 @@
 
 When you edit a shared service, which other files deserve a closer look? ImpactLens turns a JavaScript or TypeScript ZIP into an interactive dependency map. Choose a file to see its direct and indirect consumers, the shortest import paths that connect them and the files involved in circular imports.
 
+**[Open ImpactLens](https://impactlens-parth.onrender.com/)** and select **Load demo**. No account or upload is needed. The [free Render service](https://render.com/docs/free) sleeps after 15 minutes of inactivity, so the first visit may take about a minute. Share the homepage link because saved analyses are private to each browser.
+
 ![Payment service and five direct consumers](docs/screenshots/graph.png)
 
 ## Try it locally
