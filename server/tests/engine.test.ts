@@ -110,3 +110,20 @@ it('retains partial results with diagnostics', async () => {
 });
 it('reports total parse failure', async () =>
   expect(analyze(zip({ 'bad.ts': 'let =;' }))).rejects.toMatchObject({ status: 422 }));
+
+it('resolves literal templates but never guesses interpolated module names', async () => {
+  const result = await analyze(
+    zip({
+      'app.ts':
+        'import(`./orders`); require(`./orders`); import(`./${page}`); require(`./${name}`)',
+      'orders.ts': '',
+    }),
+  );
+  expect(result.edges).toHaveLength(1);
+  expect(result.edges[0]).toMatchObject({
+    target: 'orders.ts',
+    kinds: ['dynamic', 'require'],
+    occurrences: 2,
+  });
+  expect(result.warnings.map((w) => w.code)).toEqual(['COMPUTED', 'COMPUTED']);
+});

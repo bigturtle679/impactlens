@@ -10,6 +10,12 @@ export interface Reference {
   name?: string;
   line?: number;
 }
+function literalTarget(node?: import('@babel/traverse').NodePath['node']) {
+  if (node?.type === 'StringLiteral') return node.value;
+  if (node?.type === 'TemplateLiteral' && node.expressions.length === 0)
+    return node.quasis[0].value.cooked ?? undefined;
+}
+
 export function references(path: string, source: string) {
   const ast = parse(source, {
     sourceType: 'unambiguous',
@@ -53,7 +59,7 @@ export function references(path: string, source: string) {
       add(node.exportKind === 'type' ? 'type-only' : 're-export', node, node.source.value);
     },
     ImportExpression({ node }) {
-      add('dynamic', node, node.source.type === 'StringLiteral' ? node.source.value : undefined);
+      add('dynamic', node, literalTarget(node.source));
     },
     CallExpression({ node, scope }) {
       if (
@@ -63,7 +69,7 @@ export function references(path: string, source: string) {
       )
         return;
       const arg = node.arguments[0];
-      add('require', node, arg?.type === 'StringLiteral' ? arg.value : undefined);
+      add('require', node, literalTarget(arg));
     },
   });
   return refs;
