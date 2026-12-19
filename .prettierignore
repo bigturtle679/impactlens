@@ -1,0 +1,7 @@
+package-lock.json
+.local
+coverage
+dist
+test-results
+playwright-report
+examples
