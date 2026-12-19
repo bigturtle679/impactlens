@@ -8,17 +8,50 @@ When you edit a shared service, which other files deserve a closer look? ImpactL
 
 ## Try it locally
 
-Use Node.js 24.14 or newer in the 24.x line, npm 11 and MongoDB 8. The server runs TypeScript directly using Node’s built-in type stripping.
+### 1. Install prerequisites
+
+Use a Windows, macOS or Linux computer with [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org/en/download) 24.14 or later in the 24.x line, npm 11 and a current browser. Node runs the server's TypeScript directly. Choose **one** database option, either [MongoDB Community 8](https://www.mongodb.com/docs/manual/installation/) or [Docker with Compose v2](https://docs.docker.com/compose/install/). Docker is optional. No cloud credentials are required.
+
+### 2. Clone and install
+
+Run these commands from a terminal. On Windows use PowerShell. Run all subsequent commands in the repository root.
 
 ```sh
+git --version
+node --version
+npm --version
 git clone https://github.com/bigturtle679/impactlens.git
 cd impactlens
 npm ci
 ```
 
-Copy `.env.example` to `.env` with `Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` on macOS/Linux. Defaults work with local MongoDB. Start your local MongoDB service or run `docker compose up -d mongodb`. Then run `npm run dev`.
+The root install includes all workspaces. Copy the defaults once on a fresh clone. In PowerShell run `Copy-Item .env.example .env`. In macOS or Linux terminals run `cp .env.example .env`. Keep this file private.
 
-Open [the workspace](http://localhost:5173) and select **Load demo**. Alternatively, download the [demo ZIP](http://localhost:5173/api/v1/demo.zip) from the running server and upload it through **New analysis**. Each upload creates a separate snapshot.
+### 3. Start MongoDB
+
+- **Docker** — Start Docker Desktop or the Docker daemon, then run `docker compose up -d mongodb`. Check `docker compose ps` and wait for MongoDB to accept connections.
+- **Native MongoDB** — Start the MongoDB service installed for your OS. If you installed only the server executable, create an empty data directory outside the repository and run `mongod --dbpath "/absolute/path/to/data" --bind_ip 127.0.0.1` in a separate terminal. Substitute your directory and leave that terminal open.
+
+Both options use port 27017. Start only one.
+
+### 4. Run and verify
+
+```sh
+npm run dev
+```
+
+Leave the process running. Open [the health endpoint](http://localhost:5173/api/v1/health) and look for `"status":"ready"`. Open [the workspace](http://localhost:5173) and select **Load demo**. Expect 27 source files, 33 internal edges and one intentional warning. To test uploads, download the [demo ZIP](http://localhost:5173/api/v1/demo.zip) and upload it through **New analysis**.
+
+Press **Ctrl+C** to stop the app. If using Docker, run `docker compose down` to stop MongoDB and keep its data volume. For later runs restart MongoDB and run `npm run dev`.
+
+### Troubleshooting
+
+- **Database startup error** — Check MongoDB is listening on `127.0.0.1:27017`, then restart the app. For Docker, inspect `docker compose logs mongodb`.
+- **Port already in use** — Free ports 5000 and 5173. If macOS AirPlay Receiver occupies 5000, disable it temporarily or change both `PORT` and the proxy target in `client/vite.config.ts`.
+- **Unexpected request origin** — Open exactly `http://localhost:5173` during development. If testing the built app, stop the dev server, change `CLIENT_ORIGIN` in `.env` to `http://localhost:5000`, run `npm run build` then `npm start` and open that address. Restore the development origin before switching back.
+- **PowerShell blocks npm.ps1** — Use `npm.cmd` in place of `npm` and `npx.cmd` in place of `npx`.
+
+## Explore the demo
 
 Try the interactive example on the home page to see how selecting a different file changes the affected count. Press **Ctrl+K** or **⌘K** to jump to a page or search files in an open snapshot.
 
@@ -67,15 +100,15 @@ The score measures structural exposure. Low starts at 0, Moderate at 20, High at
 | CLIENT_ORIGIN | Allowed browser origin for writes. Defaults to `http://localhost:5173`. Set it to the exact frontend origin when serving the build. |
 | NODE_ENV      | Set to production behind HTTPS for Secure cookies.                                                                                  |
 
-| Command                              | Purpose                                                                                                               |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                        | Vite and Express in watch mode                                                                                        |
-| `npm run lint` / `npm run typecheck` | ESLint and strict TypeScript                                                                                          |
-| `npm test`                           | Vitest, Supertest and React Testing Library with local MongoDB                                                        |
-| `npm run test:coverage`              | Same tests with an 80% line threshold for the engine                                                                  |
-| `npm run build`                      | Type-check and build the client                                                                                       |
-| `npm start`                          | Serve the built SPA and API together. For local use set CLIENT_ORIGIN to http://localhost:5000 and open that address. |
-| `npm run test:e2e`                   | After building and running `npx playwright install chromium`, run isolated Chromium journeys on port 5101             |
+| Command                              | Purpose                                                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                        | Vite and Express in watch mode                                                                            |
+| `npm run lint` / `npm run typecheck` | ESLint and strict TypeScript                                                                              |
+| `npm test`                           | Vitest, Supertest and React Testing Library with local MongoDB                                            |
+| `npm run test:coverage`              | Same tests with an 80% line threshold for the engine                                                      |
+| `npm run build`                      | Type-check and build the client                                                                           |
+| `npm start`                          | Serve the built SPA and API together after setting the origin as described above.                         |
+| `npm run test:e2e`                   | After building and running `npx playwright install chromium`, run isolated Chromium journeys on port 5101 |
 
 A local verification run passed 52 Vitest tests and three Playwright journeys. The engine and shared graph measured 97.86% line coverage. See [verification notes](docs/testing.md) for scope and reproducibility.
 
