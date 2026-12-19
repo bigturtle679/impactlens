@@ -74,3 +74,11 @@ it('keeps groups separate when a later cycle imports a completed component', () 
   expect(impact(g, 'a').pathTo('d')).toEqual(['d', 'c', 'a']);
   expect(impact(g, 'c').total).toBe(1);
 });
+
+it('breaks a shortest-path tie through a cycle without counting the selected file', () => {
+  const g = build(['AD', 'DC', 'AB', 'BC', 'CB'], 'ABCD');
+  const report = impact(g, 'C');
+  expect(report).toMatchObject({ direct: 2, indirect: 1, total: 3 });
+  expect(report.pathTo('A')).toEqual(['A', 'B', 'C']);
+  expect(g.groups.map((group) => group.cyclePath)).toEqual([['B', 'C', 'B']]);
+});
