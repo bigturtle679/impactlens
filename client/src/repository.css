@@ -1,0 +1,287 @@
+.heading {
+  margin: 0 0 16px;
+}
+.heading em {
+  margin-top: 6px;
+}
+.metrics a:hover {
+  background: #201b2e;
+  border-color: #7752c5;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 16px;
+  margin: 18px 0;
+}
+.columns section > .row,
+.inspector .row {
+  margin-top: 0;
+}
+.preview {
+  height: 260px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.leader,
+.cycle {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: 100%;
+  padding: 7px 0;
+  gap: 5px;
+}
+.leader code {
+  color: #dfdeea;
+}
+.leader i,
+.meter i {
+  height: 4px;
+  background: #956bff;
+  display: block;
+  border-radius: 10px;
+}
+.cycle {
+  display: block;
+}
+.cycle code {
+  display: block;
+  color: #e9a6b3;
+  margin: 10px 0;
+}
+.issue,
+details {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+summary {
+  cursor: pointer;
+  color: #d6d5e3;
+}
+details[open] summary {
+  margin-bottom: 8px;
+}
+details a {
+  margin: 6px 0;
+}
+.scroll {
+  max-height: 290px;
+  overflow: auto;
+}
+.report {
+  grid-template-columns: 1fr 2fr;
+  align-items: start;
+}
+.pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #bdbccc;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.pair b {
+  font-weight: 500;
+  color: white;
+}
+.rating {
+  color: var(--muted);
+}
+.rating b {
+  font-weight: 600;
+  font-size: 36px;
+  color: white;
+}
+.rating span {
+  margin-left: 10px;
+  color: #cfb9ff;
+}
+.meter {
+  margin: 8px 0 18px;
+  background: #2d293b;
+}
+.toolbar {
+  font-size: 12px;
+  color: #bdbece;
+  margin-bottom: 10px;
+}
+.explorer {
+  display: grid;
+  grid-template-columns: 214px minmax(0, 1fr) 252px;
+  height: max(560px, calc(100dvh - 270px));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.explorer section {
+  padding: 15px;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  scrollbar-width: thin;
+}
+.browser select {
+  width: 100%;
+  margin-bottom: 10px;
+}
+.browser details {
+  padding: 6px 0;
+  border: 0;
+}
+.browser summary {
+  color: #a2a1b6;
+  font-size: 12px;
+}
+.browser button,
+.inspector button:not(.ghost) {
+  background: none;
+  border: 0;
+  display: block;
+  text-align: left;
+  padding: 6px 9px;
+  font-size: 12px;
+  font-weight: 440;
+  min-height: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+.browser button:hover,
+.browser .chosen,
+.inspector button:not(.ghost):hover {
+  background: #302646;
+  color: #cebfff;
+}
+.inspector small {
+  margin: 22px 0 10px;
+}
+.inspector .button {
+  width: 100%;
+}
+.canvas {
+  min-width: 0;
+  position: relative;
+}
+.canvas .react-flow,
+.preview .react-flow {
+  background: #0d0d14;
+}
+.legend {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11px;
+  pointer-events: none;
+}
+.legend span {
+  background: #11111bd9;
+  padding: 3px;
+}
+.legend span:first-child {
+  color: #b299ff;
+}
+.legend span:nth-child(2) {
+  color: #ffae6a;
+}
+.legend span:nth-child(3) {
+  color: #f4dc7c;
+}
+.legend span:nth-child(4) {
+  color: #7bcbff;
+}
+.legend span:last-child {
+  color: #ff7788;
+}
+.react-flow .react-flow__node {
+  width: 186px;
+  height: 58px;
+  text-align: left;
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: #1e1f2b;
+  border: 1.5px solid #565669;
+  color: #c0c0d2;
+  cursor: pointer;
+}
+.react-flow__node :is(code, em) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.react-flow__node em {
+  font-size: 10px;
+  color: inherit;
+  opacity: 0.85;
+}
+.react-flow__node svg {
+  display: inline;
+  width: 14px;
+  margin-right: 5px;
+}
+.react-flow .react-flow__node.selected {
+  background: #452b83;
+  color: white;
+  border-color: #b69aff;
+}
+.react-flow .react-flow__node.direct {
+  background: #38261d;
+  color: #ffc491;
+  border-color: #ff994e;
+}
+.react-flow .react-flow__node.indirect {
+  background: #342e1d;
+  color: #f6d575;
+  border-color: #c5a335;
+}
+.react-flow .react-flow__node.dependency {
+  background: #132f47;
+  color: #8ed9ff;
+  border-color: #419edc;
+}
+.react-flow .react-flow__node.circular {
+  outline: 3px solid #f36176;
+  outline-offset: 2px;
+}
+.react-flow .react-flow__handle {
+  background: #adb0c6;
+}
+.react-flow__controls button {
+  min-height: 26px;
+}
+@media (max-width: 1100px) {
+  .explorer {
+    grid-template-columns: 180px minmax(0, 1fr) 215px;
+  }
+}
+@media (max-width: 850px) {
+  .columns,
+  .explorer {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .canvas {
+    height: 460px;
+  }
+  .browser {
+    max-height: 240px;
+  }
+  .toolbar {
+    gap: 6px;
+  }
+  .toolbar label {
+    margin: 4px;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
