@@ -114,6 +114,14 @@ The score measures structural exposure. Low starts at 0, Moderate at 20, High at
 
 A local verification run passed 52 Vitest tests and three Playwright journeys. The engine and shared graph measured 97.86% line coverage. See [verification notes](docs/testing.md) for scope and reproducibility.
 
+## Code0 development experience
+
+Codex operated the Code0 VS Code extension for three focused reviews and checked its suggestions against the source and tests. The [review log](docs/code0-usage.md) includes prompts, screenshots, corrections and outcomes.
+
+1. **Architecture** — Code0 suggested testing the analyser without MongoDB. The existing in-memory ZIP tests already covered that boundary, so no extra abstraction was needed.
+2. **TypeScript parsing** — Code0 helped distinguish external import assignments from local aliases. Inspecting Babel's actual syntax tree corrected the suggested node name. A regression test now verifies both runtime and type-only edges.
+3. **Graph traversal** — Code0 proposed a cycle with two equally short paths. A test confirmed that the graph counts each consumer once and consistently selects the same shortest path.
+
 ## Boundaries and privacy
 
 The API accepts up to 10 MiB compressed, 40 MiB declared expanded, 2,000 entries, 25 directories deep, 300 source files, 512 KiB per source and 10,000 unique edges. A worker has 30 seconds. Archives stay in memory. The server never installs or executes the uploaded project.
@@ -122,6 +130,6 @@ Remove secrets before uploading. Names, paths, imports and diagnostics can thems
 
 Computed imports, runtime injection, bundler aliases and cross-package resolution can hide dependencies. The analyser works at file level. Future work could add explicit tsconfig paths and comparisons between snapshots.
 
-[Architecture and algorithms](docs/architecture.md) · [REST API](docs/api.md) · [Testing and limitations](docs/testing.md) · [Three CodeZero AI reviews and screenshots](docs/code0-usage.md)
+[Architecture and algorithms](docs/architecture.md) · [REST API](docs/api.md) · [Testing and limitations](docs/testing.md)
 
 Built by [Parth Mande](https://github.com/bigturtle679).
